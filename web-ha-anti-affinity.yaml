@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-ha-affinity
+  namespace: reliability-lab
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: web-ha-affinity
+  template:
+    metadata:
+      labels:
+        app: web-ha-affinity
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: app
+                      operator: In
+                      values:
+                        - web-ha-affinity
+                topologyKey: kubernetes.io/hostname
+      containers:
+        - name: nginx
+          image: nginx:1.27
