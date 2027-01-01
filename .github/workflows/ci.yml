@@ -1,0 +1,42 @@
+name: Kubernetes Lab CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  helm-validation:
+    name: Validate Helm Chart
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Helm
+        uses: azure/setup-helm@v4
+
+      - name: Add Helm repositories
+        run: helm repo add bitnami https://charts.bitnami.com/bitnami
+
+      - name: Build Helm dependencies
+        run: helm dependency build ./webapp-chart
+
+      - name: Helm lint
+        run: helm lint ./webapp-chart
+
+      - name: Helm template validation
+        run: |
+          helm template ci-test ./webapp-chart \
+            --namespace helm-lab \
+            --set redis.enabled=true \
+            --set redis.architecture=standalone \
+            --set redis.replica.replicaCount=0 \
+            --set redis.master.persistence.enabled=false
+
+      - name: Helm dependency validation
+        run: helm dependency list ./webapp-chart
